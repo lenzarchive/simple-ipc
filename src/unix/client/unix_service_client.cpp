@@ -1,15 +1,13 @@
 #include "unix_service_client.h"
 
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <unistd.h>
+#include "../../common/sock_compat.h"
 
 using namespace simpleipc::client;
 
 void unix_service_client_impl::open(std::string const& path) {
     if (fd != -1)
         throw std::runtime_error("Socket already created (invalid program state)");
-    fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    fd = sock_create();
     if (fd < 0)
         throw std::runtime_error("Failed to open socket: socket() returned " + std::to_string(fd));
     sockaddr_un addr;
@@ -38,8 +36,8 @@ void unix_service_client_impl::close() {
         connection->unregister_io_handler();
         connection.reset();
     }
-    shutdown(fd, SHUT_RDWR);
-    if (::close(fd) < 0) {
+    sock_shutdown(fd);
+    if (sock_close(fd) < 0) {
         fd = -1;
         throw std::runtime_error("Failed to close socket");
     }

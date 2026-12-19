@@ -50,7 +50,7 @@ ssize_t encoding::json::check_read_message_complete(const char* buf, size_t buf_
 }
 
 void encoding::json::read_message(const char* buf, size_t buf_size, message_container& ret) {
-    nlohmann::json data = nlohmann::json::parse(nlohmann::detail::input_adapter(buf, buf_size));
+    nlohmann::json data = nlohmann::json::parse(buf, buf + buf_size);
     auto msg_id = data.find("id");
     if (data.count("method") > 0) {
         if (msg_id != data.end() && msg_id->is_number())

@@ -1,6 +1,6 @@
 #include "unix_connection.h"
 
-#include <unistd.h>
+#include "../../common/sock_compat.h"
 #include <simpleipc/common/io_handler.h>
 
 using namespace simpleipc;
@@ -14,10 +14,10 @@ void unix_connection::unregister_io_handler() {
 }
 
 void unix_connection::send_data(const char* data, size_t datalen) {
-    if (write(fd, data, datalen) != datalen)
+    if (sock_write(fd, data, datalen) != (ssize_t) datalen)
         throw std::runtime_error("write() failed");
 }
 
 ssize_t unix_connection::read_data(char* data, size_t datalen) {
-    return read(fd, data, datalen);
+    return sock_read(fd, data, datalen);
 }

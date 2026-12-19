@@ -42,7 +42,7 @@ void encoding::json_cbor::read_message(const char* buf, size_t buf_size, message
     size_t varint_size = buf_size;
     auto size = varint::decode_unsigned(buf, buf_size, &varint_size);
     nlohmann::json data =
-            nlohmann::json::from_cbor(nlohmann::detail::input_adapter(&buf[varint_size], buf_size - varint_size));
+            nlohmann::json::from_cbor(&buf[varint_size], &buf[varint_size] + (buf_size - varint_size));
 
     if (data.size() == 3) { // rpc request
         if (data[0].is_number())
