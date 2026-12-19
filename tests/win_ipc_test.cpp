@@ -23,7 +23,11 @@ int main() {
     std::string dir = tmp ? tmp : ".";
     std::string path = dir + "/simpleipc-test.sock";
     try {
+        std::printf("TESTSTEP server\n");
+        std::fflush(stdout);
         server::service svc(path);
+        std::printf("TESTSTEP bound\n");
+        std::fflush(stdout);
         svc.add_handler("echo", [](connection&, std::string const&, nlohmann::json const& d) {
             return rpc_json_result::response(d);
         });
@@ -31,6 +35,8 @@ int main() {
             return rpc_json_result::error(rpc_error_codes::internal_error, "boom");
         });
         client::service_client cl(path);
+        std::printf("TESTSTEP client\n");
+        std::fflush(stdout);
         chk(true, "connect and hello");
         auto r = cl.rpc("echo", nlohmann::json{{"x", 5}, {"s", "abc"}}).call();
         chk(r.success() && r.data()["x"] == 5 && r.data()["s"] == "abc", "echo roundtrip");

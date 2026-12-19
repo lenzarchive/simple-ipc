@@ -52,8 +52,17 @@ inline ssize_t sock_write(int fd, const char *data, size_t len) {
     size_t done = 0;
     while (done < len) {
         int n = ::send((SOCKET) fd, data + done, (int) ((len - done) > (size_t) INT_MAX ? INT_MAX : (len - done)), 0);
-        if (n <= 0)
+        if (n <= 0) {
+            if (n < 0 && WSAGetLastError() == WSAEWOULDBLOCK) {
+                fd_set w;
+                FD_ZERO(&w);
+                FD_SET((SOCKET) fd, &w);
+                timeval tv = {1, 0};
+                if (::select(0, nullptr, &w, nullptr, &tv) > 0)
+                    continue;
+            }
             return done > 0 ? (ssize_t) done : -1;
+        }
         done += (size_t) n;
     }
     return (ssize_t) done;

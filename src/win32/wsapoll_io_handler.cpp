@@ -23,6 +23,7 @@ wsapoll_io_handler::wsapoll_io_handler() {
         ::closesocket(s);
         throw std::runtime_error("Failed to set up wake socket");
     }
+    sock_set_nonblocking((int) s);
     wake_socket = (unsigned long long) s;
     thread = std::thread(&wsapoll_io_handler::run, this);
 }
@@ -77,8 +78,16 @@ void wsapoll_io_handler::run() {
                 fds.push_back(p);
             }
         }
-        int n = ::WSAPoll(fds.data(), (ULONG) fds.size(), -1);
-        if (n < 0) {
+        bool has_listener = false;
+        for (size_t i = 1; i < fds.size(); i++) {
+            int l = 0;
+            int ol = sizeof(l);
+            ::getsockopt(fds[i].fd, SOL_SOCKET, SO_ACCEPTCONN, (char*) &l, &ol);
+            if (l)
+                has_listener = true;
+        }
+        int n = ::WSAPoll(fds.data(), (ULONG) fds.size(), has_listener ? 10 : -1);
+        if (n < 0 && !has_listener) {
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
             continue;
         }
@@ -89,6 +98,11 @@ void wsapoll_io_handler::run() {
         }
         for (size_t i = 1; i < fds.size(); i++) {
             short ev = fds[i].revents;
+            int lst = 0;
+            int lsl = sizeof(lst);
+            ::getsockopt(fds[i].fd, SOL_SOCKET, SO_ACCEPTCONN, (char*) &lst, &lsl);
+            if (lst && !(ev & (POLLHUP | POLLERR | POLLNVAL)))
+                ev = POLLIN;
             if (ev == 0)
                 continue;
             int fd = (int) fds[i].fd;
